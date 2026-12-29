@@ -1,0 +1,21 @@
+"""시계를 멈춰 놓고 손이 움직이는 순간을 차례로 찍는다"""
+import sys; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+from PIL import Image; import io
+def tap(g, s): g.evaluate("s => { const el = document.querySelector(s); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, clientX: 1, clientY: 1 })); dispatchEvent(new PointerEvent('pointerup', { pointerId: 5 })); if (!el.matches('.c,#open button')) el.click(); }", s)
+with site() as (b, u):
+    c = b.new_context(viewport=dict(width=1280, height=800)); g = c.new_page(); g.er = []; g.on('pageerror', lambda e: g.er.append(str(e))); g.clock.install(time=0); g.goto(u + '?3d')
+    for _ in range(80):
+        g.clock.run_for(250); g.wait_for_timeout(120)
+        if g.evaluate("document.querySelector('#scene')?.dataset.on === '3d' && !!document.documentElement.dataset.ms"): break
+    g.clock.run_for(3000); g.clock.pause_at(g.evaluate('Date.now()') + 4000); print('켜짐', g.er); R = dict(x=32, y=68, width=876, height=479)
+    def run(name, sel, steps):
+        ims = []; tap(g, sel); last = 0
+        for ms in steps: g.clock.run_for(ms - last); last = ms; g.wait_for_timeout(30); ims.append((ms, Image.open(io.BytesIO(g.screenshot(clip=R))).convert('RGB').resize((584, 319), Image.LANCZOS)))
+        s = Image.new('RGB', (3 * 590, ((len(ims) + 2) // 3) * 325), (90, 90, 90)); [s.paste(im, ((i % 3) * 590, (i // 3) * 325)) for i, (_, im) in enumerate(ims)]; s.save(f'{OUT}f_{name}.png'); g.clock.run_for(2500); print(name, [m for m, _ in ims], g.er)
+    want = sys.argv[1:] or ['tap', 'string']
+    if 'tap' in want: run('tap', '.c[data-s=yu][data-f="6"]', [16, 50, 70, 110, 170, 260, 400, 650, 1100])
+    if 'string' in want: run('string', '.c[data-s=dae][data-f="5"]', [16, 50, 70, 110, 170, 260, 400, 650, 1100])
+    if 'slow' in want:
+        tap(g, '#slow'); g.clock.run_for(6000); run('slow', '.c[data-s=yu][data-f="4"]', [50, 400, 800, 1100, 1350, 1500, 1560, 1700, 2400]); tap(g, '#slow'); g.clock.run_for(500)
+    if 'sal' in want:
+        tap(g, '#follow'); tap(g, '#list [data-id=sal]'); g.clock.run_for(1500); run('sal', '#acts [data-a=watch]', [100, 300, 480, 560, 800, 1000, 1220, 1300, 1700])

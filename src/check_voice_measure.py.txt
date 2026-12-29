@@ -1,0 +1,19 @@
+import json, numpy as np
+FS=32000; M=json.load(open('/tmp/gv/meta.json'))
+def A(f): f=np.maximum(f,1.); r=12194**2*f**4/((f**2+20.6**2)*np.sqrt((f**2+107.7**2)*(f**2+737.9**2))*(f**2+12194**2)); return r*1.2589
+def peak(y,f,a,b,w=.004):
+    s=y[int(a*FS):int(b*FS)]*np.hanning(int(b*FS)-int(a*FS)); n=1<<19; S=np.abs(np.fft.rfft(s,n)); q=np.fft.rfftfreq(n,1/FS); k=(q>f*(1-w))&(q<f*(1+w)); i=np.argmax(S*k); a0,b0,c0=np.log(S[i-1:i+2]+1e-20); d=.5*(a0-c0)/(a0-2*b0+c0); return (i+d)*FS/n
+def level(y,f,t,w=.12):
+    i=int(t*FS); n=int(w*FS); s=y[i:i+n]*np.hanning(n); q=np.arange(n)/FS; return 20*np.log10(abs(np.sum(s*np.exp(-2j*np.pi*f*q)))/n*4+1e-12)
+rows=[]
+for m in M:
+    y=np.fromfile(f"/tmp/gv/{m['id']}_{m['k']}.f32",'<f4'); f=m['f']; c=1200*np.log2(peak(y,f,.45,1.45)/f); c0=1200*np.log2(peak(y,f,.0,.16,.03)/f)
+    S=np.abs(np.fft.rfft(y[:int(.5*FS)]))**2; q=np.fft.rfftfreq(int(.5*FS),1/FS); aw=10*np.log10(np.sum(S*A(q)**2)); cen=np.sum(q*S)/np.sum(S); band=np.sum(S[(q>=100)&(q<=1500)])/np.sum(S); hi=10*np.log10(np.sum(S[q>5000])/np.sum(S))
+    e=np.array([np.sqrt(np.mean(y[int(t*FS):int((t+.1)*FS)]**2)) for t in np.arange(0,len(y)/FS-.1,.1)]); L=20*np.log10(e/e.max()); t40=np.argmax(L<-40)*.1 if (L<-40).any() else 99
+    dec=[(level(y,k*f,.3)-level(y,k*f,.9))/.6 for k in (1,2,3,4)]
+    rows.append((m['id'],m['k'],c,c0,aw,cen,band,hi,t40,np.abs(y).max(),dec,level(y,f,.05)-max(level(y,k*f,.05) for k in range(2,7))))
+aw0=np.mean([r[4] for r in rows])
+print('이름, 치기 | 센트(0.45~1.45초) 처음 센트 | 크기차 dB | 무게중심 | 100~1500Hz 몫 | 5kHz 위 | -40dB까지 | 최댓값 | 부분음 감쇠 dB/초 | 기음-가장 큰 배음')
+for r in rows:
+    if r[1]=='so' or r[0] in('p4_yu04_Eb3','p4_dae04_Ab2'): print(f"{r[0]:14s} {r[1]:5s} {r[2]:+5.2f} {r[3]:+5.1f} | {r[4]-aw0:+4.1f} | {r[5]:5.0f} | {r[6]*100:3.0f}% | {r[7]:5.0f} | {r[8]:.1f}s | {r[9]:.2f} | "+' '.join(f'{d:4.0f}' for d in r[10])+f' | {r[11]:+5.1f}')
+print('센트 범위',min(r[2] for r in rows),max(r[2] for r in rows),' 크기 범위',min(r[4] for r in rows)-aw0,max(r[4] for r in rows)-aw0,' 최댓값',max(r[9] for r in rows))

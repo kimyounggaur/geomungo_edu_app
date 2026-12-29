@@ -1,0 +1,51 @@
+"""3D 조작, 3D가 없는 기기, 느린 기기, 움직임 줄이기, 여러 손가락, 밀어 치기를 시험한다"""
+import sys, time; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+from PIL import Image, ImageChops
+import io
+ok = bad = 0
+def check(name, cond, info=''):
+    global ok, bad; ok += bool(cond); bad += not cond; print(('  맞음 ' if cond else '  틀림 ') + name, info if not cond else '', flush=True)
+shot = lambda g, s='#scene': Image.open(io.BytesIO(g.locator(s).screenshot())).convert('RGB')
+def diff(a, b): d = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 24 else 0); return sum(d.histogram()[128:]) / (d.width * d.height)
+HITS = "(() => { window.__n = 0; const P = AudioBufferSourceNode.prototype, s = P.start; P.start = function () { __n++; return s.apply(this, arguments); }; })()"
+which = sys.argv[1:] or ['nogl', 'slow', '3d', 'calm', 'touch', 'worker', 'save']
+if 'nogl' in which:
+    print('3D를 쓸 수 없는 기기')
+    with site(args=['--no-sandbox', '--disable-3d-apis', '--disable-gpu', '--no-first-run']) as (b, u):
+        g = page(b, u, 390, 844, True, mode=None); seen = ''
+        for _ in range(60):
+            seen = g.evaluate("document.querySelector('#load').hidden ? '' : document.querySelector('#load span').textContent"); 
+            if '대신 그림' in seen: break
+            g.wait_for_timeout(200)
+        check('안내 글', '3D 대신 그림' in seen, seen); check('그림으로 보임', g.evaluate("document.querySelector('#scene').dataset.on") == 'pic' and g.evaluate("[...document.querySelectorAll('.pic')].every(i => i.naturalWidth > 100)")); g.wait_for_timeout(5600); check('안내 글이 사라짐', g.evaluate("document.querySelector('#load').hidden")); print('  ', g.er); g.context.close()
+if 'slow' in which or '3d' in which:
+    with site() as (b, u):
+        if 'slow' in which:
+            print('3D가 느린 기기'); g = page(b, u, 390, 844, True, mode=None, dpr=1); seen = ''; t0 = time.time()
+            for _ in range(200):
+                seen = g.evaluate("document.querySelector('#load').hidden ? '' : document.querySelector('#load span').textContent")
+                if '느려서' in seen: break
+                g.wait_for_timeout(200)
+            check('느린 기기는 그림으로', '느려서 그림' in seen and g.evaluate("document.querySelector('#scene').dataset.on") == 'pic', seen); print('   한 장에', g.evaluate("document.documentElement.dataset.ms"), 'ms,', round(time.time() - t0, 1), '초 뒤', g.er); g.context.close()
+        if '3d' in which:
+            print('3D 조작'); g = page(b, u + '?3d', 390, 844, True, mode=None, dpr=1); g.wait_for_function("document.querySelector('#scene').dataset.on === '3d' && document.documentElement.dataset.ms", timeout=60000); g.wait_for_timeout(1500); a = shot(g)
+            g.evaluate("""() => { const el = document.querySelector('[data-o=L]'), ev = (t, x, y) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: x, clientY: y, isPrimary: true })); el.setPointerCapture = () => {}; ev('pointerdown', 150, 200); for (let i = 1; i <= 6; i++) ev('pointermove', 150 + i * 15, 200 + i * 3); ev('pointerup', 240, 218); }"""); g.wait_for_timeout(1800); c = shot(g); check('끌면 돌아감', diff(a, c) > .1, diff(a, c)); check('돌리면 보는 방향 단추가 풀림', g.evaluate("document.querySelectorAll('#views [aria-pressed=true]').length") == 0); c.save('shots/m_turn.png')
+            g.evaluate("document.querySelector('[data-v=me]').click()"); g.wait_for_timeout(1500); check('‘내 눈’을 누르면 제자리', diff(a, shot(g)) < .02, diff(a, shot(g)))
+            g.evaluate("""() => { const el = document.querySelector('[data-o=L]'), ev = (t, id, x, y) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: id, clientX: x, clientY: y })); el.setPointerCapture = () => {}; ev('pointerdown', 1, 150, 200); ev('pointerdown', 2, 200, 200); for (let i = 1; i <= 8; i++) { ev('pointermove', 1, 150 - i * 5, 200); ev('pointermove', 2, 200 + i * 5, 200); } ev('pointerup', 1, 110, 200); ev('pointerup', 2, 240, 200); }"""); g.wait_for_timeout(1500); c = shot(g); check('두 손가락으로 벌리면 커짐', diff(a, c) > .1, diff(a, c)); c.save('shots/m_zoom.png'); g.evaluate("document.querySelector('[data-v=me]').click()"); g.wait_for_timeout(1200)
+            g.evaluate("""() => { const el = document.querySelector('[data-o=R]'); el.setPointerCapture = () => {}; el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, clientX: 330, clientY: 420 })); el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, clientX: 330, clientY: 420 })); }"""); g.wait_for_timeout(1500); check('작은 창을 누르면 바뀜', g.evaluate("document.querySelector('#scene').dataset.big") == 'R' and g.evaluate("document.querySelector('[data-o=L]').classList.contains('small')")); shot(g).save('shots/m_swap.png')
+            g.evaluate("document.querySelector('#glass').click()"); g.wait_for_timeout(1500); shot(g).save('shots/m_glass.png'); g.evaluate("document.querySelector('#glass').click(); document.querySelector('#golmu').click()"); g.wait_for_timeout(1500); shot(g).save('shots/m_golmu.png')
+            g.evaluate("document.querySelector('[data-m=pic]').click()"); g.wait_for_timeout(1200); check('그림으로 바꾸기', g.evaluate("document.querySelector('#scene').dataset.on") == 'pic' and not g.evaluate("!!document.querySelector('canvas.three')")); g.evaluate("document.querySelector('[data-m=\"3d\"]').click()"); g.wait_for_function("document.querySelector('#scene').dataset.on === '3d'", timeout=60000); check('다시 3D로 바꾸기', True); print('  ', g.er); g.context.close()
+if {'calm', 'touch', 'worker', 'save'} & set(which):
+    with site() as (b, u):
+        if 'calm' in which:
+            print('움직임 줄이기'); g = page(b, u, 1280, 800, reduced_motion='reduce'); g.keyboard.press('Digit3'); g.wait_for_timeout(200); check('음이 바뀜', g.evaluate("document.querySelector('#name').getAttribute('aria-label')") == '미'); check('줄이 떨지 않음', g.evaluate("!document.querySelector('.hum')")); print('  ', g.er); g.context.close()
+        if 'touch' in which:
+            print('손가락 누르기'); g = page(b, u, 390, 844, True); g.evaluate(HITS); down = "([id, s]) => { const r = document.querySelector(s).getBoundingClientRect(); document.querySelector(s).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: id, pointerType: 'touch', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); }"; up = "id => dispatchEvent(new PointerEvent('pointerup', { pointerId: id }))"; name = lambda: g.evaluate("document.querySelector('#name').getAttribute('aria-label')")
+            g.evaluate(down, [1, '#open [data-s=mun]']); a = name(); g.evaluate(down, [2, '.c[data-s=yu][data-f="4"]']); b2 = name(); g.evaluate(up, 1); g.evaluate(up, 2); g.wait_for_timeout(100); check('첫 손가락을 떼기 전에 둘째 손가락도 들음', a == '낮은 솔' and b2 == '솔' and g.evaluate('__n') == 2, (a, b2, g.evaluate('__n')))
+            g.evaluate("__n = 0"); g.evaluate(down, [3, '.c[data-s=dae][data-f="4"]'])
+            g.evaluate("""() => { for (const f of [5, 6, 7]) { const r = document.querySelector(`.c[data-s=dae][data-f="${f}"]`).getBoundingClientRect(); for (let k = -1; k <= 1; k++) document.querySelector('#play').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 3, clientX: r.x + r.width / 2 + k * 8, clientY: r.y + r.height / 2 })); } }"""); g.evaluate(up, 3); g.wait_for_timeout(100); check('밀면 옆 칸이 이어짐', name() == '파' and g.evaluate('__n') == 4, (name(), g.evaluate('__n'))); print('  ', g.er); g.context.close()
+        if 'worker' in which:
+            print('일꾼을 쓸 수 없을 때'); c = b.new_context(viewport=dict(width=1280, height=800)); g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e))); g.add_init_script("window.Worker = class { constructor() { throw new Error('막힘'); } }; localStorage.setItem('geomungo', JSON.stringify({ mode: 'pic' }))"); g.add_init_script(HITS); g.goto(u); g.wait_for_function("document.documentElement.dataset.ready === '1'"); g.wait_for_timeout(6000); g.evaluate("(() => { window.__t = 0; const P = AudioBufferSourceNode.prototype, s = P.start; addEventListener('keydown', () => { window.__k = performance.now(); }, true); P.start = function () { window.__t = performance.now() - window.__k; return s.apply(this, arguments); }; })()"); g.keyboard.press('Digit1'); g.wait_for_timeout(200); g.keyboard.press('Digit4'); g.wait_for_timeout(300); check('소리가 남', g.evaluate('__n') == 2 and not er, (g.evaluate('__n'), er)); print('   누른 뒤 소리를 틀 때까지', round(g.evaluate('__t'), 1), 'ms'); c.close()
+        if 'save' in which:
+            print('데이터 아끼기'); c = b.new_context(viewport=dict(width=390, height=844)); g = c.new_page(); got = []; g.on('request', lambda r: got.append(r.url)); g.add_init_script("Object.defineProperty(navigator, 'connection', { value: { saveData: true } })"); g.goto(u); g.wait_for_timeout(2500); check('3D 파일을 받지 않음', not any('hands.glb' in q for q in got)); c.close()
+print('모두', ok, '맞음', bad, '틀림')

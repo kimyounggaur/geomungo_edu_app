@@ -1,0 +1,17 @@
+"""여러 기기의 화면을 3D로 찍어 한 장에 모은다"""
+import sys; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+def P(g, s): g.evaluate("s => { const el = document.querySelector(s); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, clientX: 1, clientY: 1 })); dispatchEvent(new PointerEvent('pointerup', { pointerId: 5 })); if (!el.matches('.c,#open button')) el.click(); }", s)
+only = sys.argv[1:]
+with site() as (b, u):
+    def open_(w, h, touch): g = page(b, u + '?3d', w, h, touch, mode=None, dpr=2); g.wait_for_function("document.querySelector('#scene').dataset.on === '3d' && document.documentElement.dataset.ms", timeout=120000); g.wait_for_timeout(3000); return g
+    def snap(g, name): g.wait_for_timeout(5000); g.screenshot(path=f'shots/o_{name}.png'); print(name, g.er, flush=True)
+    if not only or 'pc' in only:
+        g = open_(1440, 900, False); P(g, '.c[data-s=yu][data-f="6"]'); snap(g, 'pc1'); P(g, '[data-v=face]'); g.wait_for_timeout(1500); P(g, '#follow'); P(g, '#list [data-id=star]'); P(g, '#acts [data-a=start]'); g.wait_for_timeout(600)
+        for k in ('dae][data-f="4"', 'dae][data-f="4"', 'yu][data-f="4"'): P(g, f'.c[data-s={k}]'); g.wait_for_timeout(2600)
+        snap(g, 'pc2'); g.context.close()
+    if not only or 'phone' in only:
+        g = open_(390, 844, True); P(g, '.c[data-s=yu][data-f="5"]'); snap(g, 'ph1'); P(g, '[data-v=face]'); P(g, '#poses [data-p="7"]'); snap(g, 'ph2'); P(g, '[data-v=me]'); P(g, '#follow'); P(g, '#list [data-id=scale]'); P(g, '#acts [data-a=start]'); g.wait_for_timeout(500)
+        for k in ('dae][data-f="4"', 'dae][data-f="5"', 'dae][data-f="6"'): P(g, f'.c[data-s={k}]'); g.wait_for_timeout(2600)
+        P(g, '.c[data-s=yu][data-f="5"]'); snap(g, 'ph3'); P(g, '#quit'); P(g, '#chart'); g.wait_for_timeout(1500); P(g, '#chartbox [data-s=yu][data-f="5"]') if False else None; snap(g, 'ph4'); g.context.close()
+    if not only or 'tab' in only:
+        g = open_(820, 1180, True); P(g, '#open [data-s=mun]'); snap(g, 'tab'); g.context.close()

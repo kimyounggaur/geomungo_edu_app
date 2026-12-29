@@ -1,0 +1,4 @@
+import { NOTES } from "../site/js/notes.js"; import { render, RATE, loud } from "../site/js/voice.js"; import fs from "fs";
+fs.mkdirSync("/tmp/gv", { recursive: true }); const meta = [];
+for (const n of NOTES) for (const k of ["so", "tteul"]) { const t = performance.now(), y = render(n, k), ms = performance.now() - t; fs.writeFileSync(`/tmp/gv/${n.id}_${k}.f32`, Buffer.from(y.buffer)); meta.push({ id: n.id, k, s: n.s, f: n.freq, n: y.length, ms: +ms.toFixed(1), loud: +loud(y, RATE).toFixed(4) }); }
+fs.writeFileSync("/tmp/gv/meta.json", JSON.stringify(meta)); console.log(meta.length, "개, 계산 평균", (meta.reduce((a, b) => a + b.ms, 0) / meta.length).toFixed(1), "ms, 가장 오래", Math.max(...meta.map((m) => m.ms)), "ms");

@@ -1,0 +1,24 @@
+"""따라 하기 일곱 가지를 끝까지 풀고, 도중에 끼어드는 동작을 시험한다"""
+import sys; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+ok = bad = 0
+def check(name, cond, info=''):
+    global ok, bad; ok += bool(cond); bad += not cond; (not cond) and print('  틀림', name, info, flush=True)
+with site() as (b, u):
+    g = page(b, u, 1280, 800); T = lambda s: g.evaluate("s => document.querySelector(s)?.textContent", s); press = lambda n: g.locator(f'.c[data-s={n["s"]}][data-f="{n["fret"]}"]' if n['pos'] else f'#open [data-s={n["s"]}]').click()
+    C = g.evaluate("import('./js/notes.js').then(m => m.COURSES.map(c => ({ id: c.id, name: c.name, list: c.list.map(n => ({ s: n.s, fret: n.fret, pos: n.pos, id: n.id })), say: c.say || null })))")
+    for c in C:
+        g.click('#follow'); g.click(f'#list [data-id={c["id"]}]'); check(c['id'] + ' 이름', T('#course b') == c['name']); check(c['id'] + ' 안내', len(T('#say')) > 10); g.click('#acts [data-a=start]'); heard = []
+        for i, n in enumerate(c['list']):
+            g.wait_for_function("i => document.querySelector('#count').textContent.startsWith(i + ' /') && document.querySelector('#say').textContent.includes('자리를 눌러')", arg=i + 1, timeout=5000); check(f'{c["id"]} {i} 답이 보이지 않음', not g.evaluate("!!document.querySelector('.c[aria-pressed=true],#open [aria-pressed=true]')")); press(n); g.wait_for_timeout(40); check(f'{c["id"]} {i} 맞음', T('#say') == '맞았어요.', T('#say'))
+        g.wait_for_function("document.querySelector('#say').textContent.includes('모두 한 번에')", timeout=5000); check(c['id'] + ' 끝', T('#count') == f'{len(c["list"])} / {len(c["list"])}'); check(c['id'] + ' 표시', g.evaluate("document.querySelectorAll('#strip li[data-s=ok]').length") == len(c['list'])); print(c['name'], '끝', ok, bad, flush=True)
+    g.click('#follow'); check('해냈어요 표시 일곱', g.evaluate("document.querySelectorAll('#list i').length") == 7); g.keyboard.press('Escape')
+    # 틀리고 다시 찾기, 힌트
+    g.click('#follow'); g.click('#list [data-id=dang]'); g.click('#acts [data-a=start]'); g.wait_for_timeout(100); g.click('.c[data-s=dae][data-f="5"]'); g.wait_for_timeout(60); check('틀림 글', T('#say') == '누른 곳은 대현 5괘예요. 찾는 곳은 유현 4괘, 약지예요.', T('#say')); g.wait_for_timeout(1000); check('칸이 깜박임', g.evaluate("document.querySelector('.ask')?.dataset.s + document.querySelector('.ask')?.dataset.f") == 'yu4'); g.click('.c[data-s=yu][data-f="4"]'); g.wait_for_timeout(60); check('찾았어요', T('#say') == '찾았어요.'); g.wait_for_timeout(900); check('세모 표시', g.evaluate("document.querySelector('#strip li').dataset.s") == 're')
+    g.wait_for_timeout(4700); check('4.5초 뒤 자리 글', '유현 5괘, 검지예요.' == T('#say'), T('#say')); g.wait_for_timeout(4600); check('9초 뒤 깜박임', g.evaluate("document.querySelector('.ask')?.dataset.f") == '5'); check('힌트가 손에는 보이지 않음', g.evaluate("document.querySelector('[data-o=L] .main').hidden"))
+    # 연습 가운데 끼어들기
+    g.keyboard.press('ArrowUp'); check('연습 중 화살표는 듣지 않음', g.evaluate("document.querySelector('#poses [aria-pressed=true]').dataset.p") == '4'); g.click('#poses [data-p="7"]'); g.wait_for_timeout(60); check('연습 중 괘법 단추는 자리만 옮김', T('#say') == '유현 5괘, 검지예요.' and g.evaluate("document.querySelector('#poses [aria-pressed=true]').dataset.p") == '7'); g.click('.c[data-s=yu][data-f="5"]'); g.wait_for_timeout(60); check('다른 괘법에서 눌러도 자리가 같으면 맞음', T('#say') in ('찾았어요.', '맞았어요.'), T('#say'))
+    g.wait_for_timeout(900); g.keyboard.press('Digit3'); g.wait_for_timeout(60); print('   숫자 단축키로 답한 뒤:', T('#say')); g.keyboard.press('Escape'); check('Esc로 나감', g.evaluate("document.querySelector('#card').dataset.mode") == 'note' and not g.evaluate("!!document.querySelector('.ask')")); g.wait_for_timeout(1200); check('나간 뒤 조용함', g.evaluate("document.querySelector('#card').dataset.mode") == 'note')
+    # 먼저 보기 도중에 멈추기, 지판 누르기, 다른 곡으로 바꾸기
+    g.click('#follow'); g.click('#list [data-id=sal]'); g.click('#acts [data-a=watch]'); g.wait_for_timeout(1700); check('살갱 보기 글', '짚어요' in T('#say') or '먼저 쳐요' in T('#say'), T('#say')); g.click('.c[data-s=dae][data-f="7"]'); g.wait_for_timeout(80); check('보는 중에 지판을 누르면 멈춤', '직접 눌러' in T('#say') and T('#name') == '파', (T('#say'), T('#name')))
+    g.click('#acts [data-a=watch]'); g.wait_for_timeout(300); g.click('#acts [data-a=halt]'); g.wait_for_timeout(1500); check('멈추기', '직접 눌러' in T('#say')); g.click('#course'); g.click('#list [data-id=low]'); check('다른 곡', T('#course b') == '낮은 자리 오르기' and g.evaluate("document.querySelector('#poses [aria-pressed=true]').dataset.p") == '2')
+    g.click('#acts [data-a=start]'); g.evaluate("document.querySelector('.names [data-h=yul]').click()"); g.wait_for_timeout(80); print('   율명으로 바꾼 물음:', T('#say'), T('#strip')); g.click('#quit'); print('모두', ok, '맞음', bad, '틀림', g.er)

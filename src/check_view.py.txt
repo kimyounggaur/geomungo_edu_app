@@ -1,0 +1,25 @@
+"""여러 크기의 화면을 찍어 한 장에 붙인다: python3 check/view.py 이름 '320x568,690x720' 처음,연습"""
+import sys; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+from PIL import Image
+name, sizes, looks = sys.argv[1], [tuple(map(int, s.split('x'))) for s in sys.argv[2].split(',')], sys.argv[3].split(','); H = int(sys.argv[4]) if len(sys.argv) > 4 else 760; ims = []
+def P(g, s): g.evaluate("s => { const el = document.querySelector(s); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, clientX: 1, clientY: 1 })); dispatchEvent(new PointerEvent('pointerup', { pointerId: 5 })); if (!el.matches('.c,#open button')) el.click(); }", s)
+with site() as (b, u):
+    for w, h in sizes:
+        g = page(b, u, w, h, w < 1000 or (w, h) == (1024, 1366))
+        for k in looks:
+            if k == '연습': P(g, '#follow'); P(g, '#list [data-id=scale]'); P(g, '#acts [data-a=start]')
+            elif k == '틀림': P(g, '#open [data-s=sang]')
+            elif k == '마주': P(g, '[data-v=face]')
+            elif k == '높은': P(g, '#poses [data-p="7"]'); P(g, '.c[data-s=yu][data-f="12"]')
+            elif k == '목록': P(g, '#follow')
+            elif k == '안내': P(g, '#help')
+            elif k == '표': P(g, '#chart'); g.wait_for_timeout(900)
+            elif k == '아래': g.evaluate("document.querySelector('dialog[open]').scrollTop = 99999")
+            elif k == '닫기': g.keyboard.press('Escape')
+            elif k.startswith('도='): g.evaluate("v => { const s = document.querySelector('#doh'); s.value = v; s.dispatchEvent(new Event('change')); }", k[2:])
+            elif k.startswith('이름='): P(g, f'#tabs [data-h={k[3:]}]')
+            g.wait_for_timeout(500); f = f'/tmp/v_{w}_{h}_{k}.png'; g.screenshot(path=f); im = Image.open(f).convert('RGB'); s = min(1, H / im.height) if im.height > H else 1; ims.append(im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS))
+        g.er and print(w, h, g.er); g.context.close()
+W = sum(i.width for i in ims) + 10 * (len(ims) - 1); out = Image.new('RGB', (W, max(i.height for i in ims)), '#555'); x = 0
+for i in ims: out.paste(i, (x, 0)); x += i.width + 10
+out.save(f'shots/{name}.png'); print(out.size)

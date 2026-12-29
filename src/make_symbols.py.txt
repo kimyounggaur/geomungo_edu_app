@@ -1,0 +1,9 @@
+"""Bravura(OFL 1.1)에서 낮은음자리표, 내림표, 올림표, 음표 머리를 꺼내 <symbol>로 적는다. 오선 한 칸 = 250단위"""
+import sys
+from fontTools.ttLib import TTFont
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.boundsPen import BoundsPen
+f = TTFont('/home/claude/gm5/dl/x_vexflow-fonts-bravura-1.0.2/package/bravura.otf'); gs = f.getGlyphSet(); cm = f.getBestCmap()
+for name, cp in (('i-bass', 0xE062), ('i-flat', 0xE260), ('i-sharp', 0xE262), ('i-head', 0xE0A4)):
+    g = gs[cm[cp]]; b = BoundsPen(gs); g.draw(b); x0, y0, x1, y1 = [round(v) for v in b.bounds]; p = SVGPathPen(gs, ntos=lambda v: str(round(v))); g.draw(p)
+    print(f'<symbol id="{name}" viewBox="{x0} {-y1} {x1 - x0} {y1 - y0}"><path transform="scale(1 -1)" d="{p.getCommands()}"/></symbol>'); print(name, (x0, y0, x1, y1), file=sys.stderr)

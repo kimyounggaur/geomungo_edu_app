@@ -1,0 +1,39 @@
+"""누르기, 단축키, 소리를 시험한다. 소리는 브라우저가 실제로 틀기 시작한 파형에서 높이를 잰다"""
+import sys, json, base64; sys.path.insert(0, '/home/claude/gm5/check'); from lib import *
+import numpy as np
+HOOK = """(() => { window.__hits = []; const P = AudioBufferSourceNode.prototype, start = P.start; P.start = function (t) { __hits.push({ t: performance.now(), at: t, now: this.context.currentTime, y: this.buffer.getChannelData(0).slice(0, 48000), rate: this.buffer.sampleRate }); return start.apply(this, arguments); }; })()"""
+def freq(y, rate):
+    y = np.asarray(y[int(.25 * rate):int(1.25 * rate)], float); S = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 18)); q = np.fft.rfftfreq(1 << 18, 1 / rate); return S, q
+def cents(y, rate, f):
+    S, q = freq(y, rate); k = (q > f * .97) & (q < f * 1.03); i = np.argmax(S * k); return 1200 * np.log2(q[i] / f)
+ok = bad = 0
+def check(name, cond, info=''):
+    global ok, bad
+    if cond: ok += 1
+    else: bad += 1; print('  틀림:', name, info)
+with site() as (b, u):
+    c = b.new_context(viewport=dict(width=1280, height=800)); g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e))); g.on('console', lambda m: er.append(m.text) if m.type == 'error' else None); g.add_init_script(HOOK); g.add_init_script("localStorage.setItem('geomungo', JSON.stringify({mode:'pic'}))"); g.goto(u); g.wait_for_function("document.documentElement.dataset.ready === '1'"); g.wait_for_timeout(2500)
+    N = g.evaluate("import('./js/notes.js').then(m => m.NOTES.map(n => ({ id: n.id, pos: n.pos, s: n.s, fret: n.fret, freq: n.freq, finger: n.finger, sol: m.nameOf(n).text, oct: m.nameOf(n).oct })))"); by = {n['id']: n for n in N}
+    IN = {p: sorted([n for n in N if n['pos'] == p], key=lambda n: n['freq']) for p in (2, 4, 7)}; OPEN = [by[k] for k in ('open_mun_Eb2', 'open_sang_Bb2', 'open_ha_Bb2', 'open_mu_Bb1')]
+    now = lambda: g.evaluate("({ name: document.querySelector('#name').getAttribute('aria-label'), tab: document.querySelector('#poses [aria-pressed=true]').dataset.p, cell: [...document.querySelectorAll('#play [aria-pressed=true]')].map(e => e.dataset.s + (e.dataset.f || '')).join(), hits: __hits.length, left: document.querySelector('[data-o=L] .main').textContent })")
+    def last(): return g.evaluate("(() => { const h = __hits.at(-1); return { y: [...h.y], rate: h.rate, wait: (h.at - h.now) * 1000 }; })()")
+    def expect(name, n, tab=None):
+        q = now(); h = last(); d = cents(h['y'], h['rate'], n['freq']); check(name + ' 이름', q['name'] == {-1: '낮은 ', 0: '', 1: '높은 '}[n['oct']] + n['sol'], q); check(name + ' 칸', q['cell'] == n['s'] + (str(n['fret']) if n['pos'] else ''), q); check(name + ' 소리', abs(d) < 3.5, f'{d:.1f}센트'); check(name + ' 때', h['wait'] < 40, h['wait']); tab and check(name + ' 자리', q['tab'] == str(tab), q)
+    for p in (2, 4, 7):
+        g.click(f'#poses [data-p="{p}"]'); g.wait_for_timeout(120); first = next(n for n in IN[p] if n['fret'] == p and n['s'] == g.evaluate("document.querySelector('#play [aria-pressed=true]').dataset.s")); expect(f'{p}괘법 단추', first, p)
+        for n in IN[p]: g.click(f'.c[data-s={n["s"]}][data-f="{n["fret"]}"]'); g.wait_for_timeout(60); expect(f'누르기 {n["id"]}', n, p)
+    for n in OPEN: g.click(f'#open [data-s={n["s"]}]'); g.wait_for_timeout(60); expect(f'누르기 {n["id"]}', n, 7)
+    print('누르기 끝', ok, bad)
+    for mod, p in (('Control+', 2), ('Shift+', 7)):
+        for i, n in enumerate(IN[p]): g.keyboard.press(f'{mod}Digit{(i + 1) % 10}'); g.wait_for_timeout(40); expect(f'{mod}{i + 1}', n, p)
+    g.click('#poses [data-p="4"]')
+    for i, n in enumerate(IN[4]): g.keyboard.press(f'Digit{i + 1}'); g.wait_for_timeout(40); expect(f'숫자 {i + 1}', n, 4)
+    for i, n in enumerate(OPEN): g.keyboard.press(f'Alt+Digit{i + 1}'); g.wait_for_timeout(40); expect(f'Alt+{i + 1}', n, 4)
+    g.keyboard.press('Digit1'); g.keyboard.press('ArrowRight'); g.wait_for_timeout(50); expect('오른쪽', IN[4][1], 4); g.keyboard.press('ArrowLeft'); g.wait_for_timeout(50); expect('왼쪽', IN[4][0], 4); g.keyboard.press('ArrowUp'); g.wait_for_timeout(50); expect('위', IN[7][0], 7); g.keyboard.press('ArrowDown'); g.keyboard.press('ArrowDown'); g.wait_for_timeout(50); expect('아래', IN[2][0], 2)
+    k = now()['hits']; g.keyboard.press('Space'); g.wait_for_timeout(50); check('Space', now()['hits'] == k + 1); g.keyboard.press('KeyV'); g.wait_for_timeout(50); check('V', now()['hits'] == k + 2 and g.evaluate("document.querySelector('#hits [aria-pressed=true]').dataset.k") == 'tteul'); expect('V 소리', IN[2][0], 2)
+    g.click('#hits [data-k=so]'); g.wait_for_timeout(40); check('소점 단추', now()['hits'] == k + 3); print('단축키 끝', ok, bad)
+    g.click('#poses [data-p="4"]'); g.wait_for_timeout(40); g.click('.c[data-s=yu][data-f="11"]'); g.wait_for_timeout(50); expect('흐린 칸 유현 11괘', by['p7_yu11_Eb4'], 7); g.click('.c[data-s=dae][data-f="5"]'); g.wait_for_timeout(50); expect('흐린 칸 대현 5괘', by['p4_dae05_Bb2'], 4)
+    g.click('#sound'); k = now()['hits']; g.keyboard.press('Digit3'); g.wait_for_timeout(60); check('소리 끔', now()['hits'] == k); g.click('#sound')
+    for how, want in (('yul', '남'), ('gu', '등'), ('sol', '미')): g.click(f'#tabs .names [data-h={how}]'); g.wait_for_timeout(40); check('이름 ' + how, now()['name'] == want, now())
+    for doh, want in (('mu', '시'), ('c', '도'), ('jung', '미')): g.evaluate("v => { const s = document.querySelector('#doh'); s.value = v; s.dispatchEvent(new Event('change')); }", doh); check('도 ' + doh, now()['name'] == want, now())
+    print('모두', ok, '맞음', bad, '틀림', er)

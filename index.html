@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko" data-model="data/hands.glb.txt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>거문고 운지법 배우기</title>
+<meta name="claude:search" content="정악 조율 거문고의 운지를 배우는 웹앱의 비공개 시안. 지판에서 음을 누르면 3D 왼손이 그 괘를 짚고 술대 쥔 오른손이 줄을 치며 소리가 난다. 2괘법, 4괘법, 7괘법과 개방현 네 줄, 소점과 뜰, 계이름과 율명과 구음, 낮은음자리표, 따라 하기 일곱 가지, 전체 운지표가 있다. geomungo fingering trainer, Korean zither.">
+<meta name="description" content="정악 조율 거문고의 운지를 3D 두 손과 지판, 소리로 배우는 웹앱입니다.">
+<meta name="theme-color" content="#dbe6ff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/gm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-bass" viewBox="-5 -262 689 897"><path transform="scale(1 -1)" d="M252 262C78 262 0 135 0 39C0 -41 42 -110 123 -110C186 -110 229 -66 229 -4C229 60 182 100 133 100C106 100 96 93 83 93C70 93 67 101 67 111C67 151 127 224 229 224C335 224 381 120 381 -37C381 -316 243 -472 10 -605C1 -610 -5 -615 -5 -623C-5 -629 -1 -635 8 -635C13 -635 19 -633 25 -630C271 -510 531 -332 531 -28C531 146 425 262 252 262ZM629 180C598 180 574 156 574 125C574 94 598 70 629 70C660 70 684 94 684 125C684 156 660 180 629 180ZM630 -71C599 -71 576 -94 576 -125C576 -156 599 -179 630 -179C661 -179 684 -156 684 -125C684 -94 661 -71 630 -71Z"/></symbol>
+<symbol id="i-flat" viewBox="0 -439 226 614"><path transform="scale(1 -1)" d="M12 -170C15 -174 18 -175 21 -175C24 -175 27 -173 27 -173C57 -156 81 -129 106 -112C195 -50 226 11 226 57C226 114 182 150 136 153C119 153 95 145 81 136C75 131 64 122 59 122C57 122 56 122 54 123C47 126 43 133 43 140C44 162 50 402 50 422C50 433 41 439 31 439C17 439 1 429 0 411C0 411 4 -160 12 -170ZM47 -81C47 -81 44 -21 44 19C44 35 45 47 46 51C53 71 93 100 116 100C145 100 157 67 157 42C157 -12 111 -66 68 -93C64 -95 61 -96 58 -96C49 -96 47 -86 47 -81Z"/></symbol>
+<symbol id="i-sharp" viewBox="0 -350 249 698"><path transform="scale(1 -1)" d="M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z"/></symbol>
+<symbol id="i-head" viewBox="0 -125 295 250"><path transform="scale(1 -1)" d="M97 -125C186 -125 295 -43 295 42C295 93 255 125 198 125C88 125 0 44 0 -42C0 -94 43 -125 97 -125Z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path d="m15.4 9.4 5.2 5.2m0-5.2-5.2 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 8.5h18M3 15.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 4.5v15M12 4.5v15M17 4.5v15" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="7" cy="15.5" r="2.9" fill="currentColor"/><circle cx="12" cy="8.5" r="2.9" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-so" viewBox="0 0 32 32"><path d="M3 12h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".6"/><path d="M16 27V5m-6.5 6.5L16 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-tteul" viewBox="0 0 32 32"><path d="M3 20h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".6"/><path d="M16 5v22m-6.5-6.5L16 27l6.5-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div id="app">
+<header>
+  <h1>거문고 운지법 배우기 <small><b>정악 조율</b><i> · </i><span><i class="w">손 모양은 </i>강사 확인 전<i class="w">이에요</i></span></small></h1>
+  <button id="chart" class="round" aria-haspopup="dialog"><svg><use href="#i-chart"/></svg><span>운지표</span></button>
+  <button id="sound" class="round" aria-pressed="true"><svg><use href="#i-sound"/></svg><span>소리 켜짐</span></button>
+  <button id="help" class="round" aria-haspopup="dialog"><b aria-hidden="true">?</b><span>안내</span></button>
+</header>
+
+<section id="stage" aria-label="거문고를 타는 두 손">
+  <div id="scene" data-view="me" data-big="L" data-on="pic">
+    <div class="pane" data-p="L"></div><div class="pane" data-p="R"></div>
+    <div class="over" data-o="L"><b class="cap">왼손</b><span class="tag main" hidden></span><span class="tag" hidden></span></div>
+    <div class="over" data-o="R"><b class="cap">오른손</b><span class="tag main" hidden></span></div>
+    <div id="bar"><div id="views" role="group" aria-label="보는 방향"></div><button id="slow" aria-pressed="false">느리게</button></div>
+    <p id="load" role="status" hidden><span></span><progress max="1" value="0"></progress></p>
+  </div>
+</section>
+
+<section id="card" data-mode="note">
+  <div id="note" aria-label="지금 배울 음">
+    <p class="cap">지금 배울 음</p>
+    <h2 id="name"></h2>
+    <p id="alias"></p>
+    <svg id="staff" viewBox="0 0 150 104" role="img"></svg>
+    <div id="hits" role="group" aria-label="술대로 치기"><button data-k="so"><svg><use href="#i-so"/></svg><span>소점</span></button><button data-k="tteul"><svg><use href="#i-tteul"/></svg><span>뜰</span></button></div>
+    <div id="how" aria-live="polite"><p class="l"></p><p class="r"></p></div>
+  </div>
+  <div id="drill" aria-label="따라 하기">
+    <div class="top"><button id="course" aria-haspopup="dialog"><b></b><svg><use href="#i-down"/></svg></button><span id="count"></span><button id="quit" class="round" aria-label="따라 하기 그만두기"><svg><use href="#i-close"/></svg></button></div>
+    <ol id="strip"></ol>
+    <p id="say" role="status"></p>
+    <div id="acts"></div>
+  </div>
+</section>
+
+<section id="dock" aria-label="음 고르기">
+  <div id="tabs">
+    <div id="poses" role="group" aria-label="왼손 자리"></div>
+    <div class="names" role="group" aria-label="음 이름"></div>
+    <button id="follow"><svg><use href="#i-play"/></svg><span>따라<i> 하기</i></span></button>
+  </div>
+  <div id="play">
+    <div id="board"><div id="side" aria-hidden="true"><b>대현</b><b>유현</b></div><div id="win"><div id="track"></div></div></div>
+    <div id="open" role="group" aria-label="개방현"></div>
+  </div>
+</section>
+</div>
+
+<dialog id="courses" class="sheet" aria-labelledby="courses-t">
+  <div class="top"><h2 id="courses-t">따라 하기</h2><button class="round shut" aria-label="닫기"><svg><use href="#i-close"/></svg></button></div>
+  <div id="list"></div>
+</dialog>
+
+<dialog id="table" class="sheet wide" aria-labelledby="table-t">
+  <div class="top"><h2 id="table-t">거문고 운지표</h2><button class="round shut" aria-label="운지표 닫기"><svg><use href="#i-close"/></svg></button></div>
+  <p class="lead">칸을 누르면 소리가 나요. 색이 있는 칸은 정악에서 주로 쓰는 음이에요.</p>
+  <div id="chartbox"></div>
+  <p id="picked" role="status"></p>
+</dialog>
+
+<dialog id="guide" class="sheet" aria-labelledby="guide-t">
+  <div class="top"><h2 id="guide-t">안내</h2><button class="round shut" aria-label="안내 닫기"><svg><use href="#i-close"/></svg></button></div>
+  <div class="cols">
+  <section><h3>음 이름</h3>
+  <p>지판과 카드에 크게 적을 이름을 골라요.</p>
+  <div class="names seg" role="group" aria-label="음 이름"></div>
+  <label class="pick" for="doh"><span>계이름의 도</span><select id="doh"><option value="jung">중(A♭)</option><option value="mu">무(D♭), 단소 앱과 같게</option><option value="c">남(C), 피아노의 도</option></select></label>
+  <p class="fine">중을 도로 부르면 4괘법 한 자리에서 도레미파솔라시도가 모두 나와요. 황종 평조에서 황을 솔로 부르는 것과 같아요.</p></section>
+  <section><h3>괘법</h3>
+  <p>유현은 약지, 대현은 중지가 줄을 미는 기준 손가락이에요. 이 손가락이 놓인 괘의 번호가 괘법의 이름이에요. 4괘에 놓으면 4괘법이에요. 검지와 엄지는 그보다 높은 괘를 짚어요.</p></section>
+  <section><h3>구음</h3>
+  <table><thead><tr><th scope="col"></th><th scope="col">기준 손가락</th><th scope="col">검지</th><th scope="col">엄지</th></tr></thead><tbody><tr><th scope="row">유현</th><td>당 <small>약지</small></td><td>동</td><td>징</td></tr><tr><th scope="row">대현</th><td>덩 <small>중지</small></td><td>둥</td><td>등</td></tr></tbody></table>
+  <p>문현은 흥, 괘상청·괘하청·무현은 청이라고 불러요.</p></section>
+  <section><h3>소점과 뜰</h3>
+  <p>소점은 술대를 몸 쪽에서 바깥으로 밀어 뜯어요. 거문고에서 가장 많이 쓰는 치기예요. 뜰은 반대로 바깥에서 몸 쪽으로 거슬러 뜯어요. 같은 음을 되풀이할 때나 여린박에서 자주 써요.</p></section>
+  <section><h3>손 보기</h3>
+  <p>3D 손은 끌면 돌아가고, 두 손가락으로 벌리면 커져요. 휴대폰에서는 작은 창을 누르면 두 손의 자리가 바뀌어요.</p>
+  <div class="seg" id="mode" role="group" aria-label="손을 보여 주는 방법"><button data-m="3d" aria-pressed="true">3D 손</button><button data-m="pic" aria-pressed="false">그림</button></div>
+  <label class="check"><input type="checkbox" id="glass"> 손을 비쳐 보이게</label><label class="check"><input type="checkbox" id="golmu" checked> 약지에 골무 끼우기</label></section>
+  <section><h3>소리</h3>
+  <p>녹음이 아니라 계산으로 만든 연습음이에요. 소리가 나지 않으면 휴대폰의 무음 스위치와 화면 위의 소리 단추를 확인해 주세요.</p></section>
+  <section class="pc"><h3>단축키</h3>
+  <dl><dt><kbd>1</kbd>~<kbd>9</kbd>, <kbd>0</kbd></dt><dd>지금 괘법의 음을 낮은 음부터</dd><dt><kbd>Ctrl</kbd> + 숫자</dt><dd>2괘법</dd><dt><kbd>Shift</kbd> + 숫자</dt><dd>7괘법</dd><dt><kbd>Alt</kbd> + <kbd>1</kbd>~<kbd>4</kbd></dt><dd>문현, 괘상청, 괘하청, 무현</dd><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>괘법 바꾸기</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>이웃한 음</dd><dt><kbd>Space</kbd></dt><dd>한 번 더 치기</dd><dt><kbd>V</kbd></dt><dd>뜰로 치기</dd></dl></section>
+  <section><h3>자료</h3>
+  <p>음과 손가락은 국립국악원 국악사전 「거문고」와 『창작을 위한 국악기 이해와 활용』 3장의 괘법표를 따랐어요. 손과 악기의 3D는 계산으로 만든 것이고 치수는 어림값이에요. 손 모양은 아직 강사 확인을 받지 않았어요.</p>
+  <details id="lic"><summary>사용 허락 문구</summary><pre></pre></details></section>
+  </div>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

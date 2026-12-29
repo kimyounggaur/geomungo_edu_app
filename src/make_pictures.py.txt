@@ -1,0 +1,12 @@
+"""3D를 열 수 없는 기기에서 보여 줄 그림을 만든다. 4단계의 투명 PNG를 줄여 WebP로 바꾼다.
+실행: python3 make_pictures.py  (gm3/png → gm5/site/img/me, img/face)"""
+import glob, os
+from PIL import Image
+S, D = '/home/claude/gm3/png/', '/home/claude/gm5/site/img/'
+ON = dict(mun='open_mun', yu='p4_yu04', dae='p4_dae04', sang='open_sang', ha='open_ha', mu='open_mu')
+keys = sorted({os.path.basename(f)[:-9] for f in glob.glob(S + '*_left.png')}); tot = 0
+for view, l, r, size in (('me', 'player', 'rplayer', (1120, 840)), ('face', 'left', 'right', (900, 900))):
+    os.makedirs(D + view, exist_ok=True)
+    for src, out in [(f'{k}_{l}', 'open' if k == 'open_mun' else k) for k in keys] + [(f'{k}_{r}', 'r_' + s) for s, k in ON.items()]:
+        im = Image.open(S + src + '.png').convert('RGBA'); a = im.resize(size, Image.LANCZOS); p = f'{D}{view}/{out}.webp'; a.save(p, 'WEBP', quality=80, alpha_quality=88, method=6); tot += os.path.getsize(p)
+print(len(keys), '자세', len(glob.glob(D + '*/*.webp')), '장', round(tot / 1e6, 2), 'MB')

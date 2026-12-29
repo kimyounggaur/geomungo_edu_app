@@ -1,0 +1,18 @@
+"""찍어 둔 화면을 한 장에 모은다"""
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+F = '/home/claude/gm5/dl/x_sun-typeface-suit-2.0.5/package/fonts/variable/ttf/SUIT-Variable.ttf'
+def font(size, w): f = ImageFont.truetype(F, size); f.set_variation_by_axes([w]); return f
+S = '/home/claude/gm5/shots/o_'; W, M, G = 3240, 90, 60; INK, SOFT = (23, 32, 51), (77, 90, 114)
+def card(im, r): m = Image.new('L', (im.width * 2, im.height * 2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width * 2 - 1, im.height * 2 - 1), r * 2, fill=255); return m.resize(im.size, Image.LANCZOS)
+def load(n, w=None, h=None): im = Image.open(f'{S}{n}.png').convert('RGB'); s = w / im.width if w else h / im.height; return im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+pc = [(load(n, w=(W - 2 * M - G) // 2), c) for n, c in (('pc1', '컴퓨터: 내 눈에서 본 두 손'), ('pc2', '컴퓨터: 마주 보기, 따라 하기'))]
+hh = 1130; mob = [(load(n, h=hh), c) for n, c in (('ph1', '휴대폰: 지금 배울 음'), ('ph2', '휴대폰: 마주 보기'), ('ph3', '휴대폰: 따라 하기'), ('ph4', '휴대폰: 전체 운지표'), ('tab', '태블릿'))]
+top, cap = 190, 78; H = top + pc[0][0].height + cap + 50 + hh + cap + 50; out = Image.new('RGB', (W, H), (238, 243, 253)); d = ImageDraw.Draw(out)
+d.text((M, 62), '거문고 운지법 배우기', font=font(62, 800), fill=INK); x = M + d.textlength('거문고 운지법 배우기', font=font(62, 800)) + 28; d.text((x, 80), '화면 시안, 2026년 12월 30일. 손 모양과 계이름의 도 자리는 강사 확인 전입니다.', font=font(36, 500), fill=SOFT)
+def put(im, c, x, y, r):
+    m = card(im, r); sh = Image.new('L', out.size, 0); sh.paste(m, (x, y + 14)); sh = sh.filter(ImageFilter.GaussianBlur(22)).point(lambda v: v * 40 // 255); out.paste((40, 70, 140), (0, 0), sh); out.paste(im, (x, y), m); d.text((x + im.width / 2, y + im.height + 24), c, font=font(34, 700), fill=INK, anchor='ma')
+x = M
+for im, c in pc: put(im, c, x, top, 26); x += im.width + G
+y = top + pc[0][0].height + cap + 50; tot = sum(i.width for i, _ in mob); g = (W - 2 * M - tot) / (len(mob) - 1); x = M; print('사이', g)
+for im, c in mob: put(im, c, round(x), y, 40); x += im.width + g
+out.save('/home/claude/gm5/out/거문고 앱 화면 한눈에 보기.jpg', quality=88); print(out.size)
