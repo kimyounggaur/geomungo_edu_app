@@ -8,10 +8,10 @@ export class Drill {
   constructor(x) {
     this.x = x; const { $ } = x; this.#list();
     $("follow").addEventListener("click", () => { this.#list(); $("courses").showModal(); }); $("course").addEventListener("click", () => { this.#stop(); this.#list(); $("courses").showModal(); });
-    $("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("courses").close(); this.pick(b.dataset.id); } }); $("quit").addEventListener("click", () => this.quit());
+    $("list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("courses").close(); if (b.dataset.song) { this.quit(); x.song.open(b.dataset.song); } else { x.song.quit(); this.pick(b.dataset.id); } }); $("quit").addEventListener("click", () => this.quit());
     $("acts").addEventListener("click", (e) => { const a = e.target.closest("button")?.dataset.a; if (a) this[a](); });
   }
-  #list() { const best = this.x.store.get().best || {}; this.x.$("list").innerHTML = COURSES.map((c) => `<button data-id="${c.id}"><b>${c.name}</b><span>${c.sub}, ${c.list.length}음</span>${best[c.id] ? "<i>해냈어요</i>" : ""}</button>`).join(""); }
+  #list() { const best = this.x.store.get().best || {}; this.x.$("list").innerHTML = '<h3>연습</h3>' + COURSES.map((c) => `<button data-id="${c.id}"><b>${c.name}</b><span>${c.sub}, ${c.list.length}음</span>${best[c.id] ? "<i>해냈어요</i>" : ""}</button>`).join("") + "<h3>노래</h3>" + this.x.song.list(); }
   #wait(f, ms) { this.#t.push(setTimeout(f, ms)); }
   #hide(on) { if (this.x.st.hide === on) return; this.x.st.hide = on; this.x.draw(); } // 묻는 동안에는 지판과 손에 답이 보이지 않게 한다
   #stop() { this.#t.forEach(clearTimeout); this.#t = []; this.on = false; this.x.st.hide = false; document.querySelectorAll(".ask,.miss").forEach((el) => el.classList.remove("ask", "miss")); }
