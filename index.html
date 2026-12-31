@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>거문고 운지법 배우기</title>
-<meta name="claude:search" content="정악 조율 거문고의 운지를 배우는 웹앱의 비공개 시안. 지판에서 음을 누르면 3D 왼손이 그 괘를 짚고 술대 쥔 오른손이 줄을 치며 소리가 난다. 2괘법, 4괘법, 7괘법과 개방현 네 줄, 소점과 뜰, 계이름과 율명과 구음, 낮은음자리표, 따라 하기 일곱 가지, 전체 운지표가 있다. geomungo fingering trainer, Korean zither.">
+<meta name="claude:search" content="정악 조율 거문고의 운지를 배우는 웹앱의 비공개 시안. 지판에서 음을 누르면 3D 왼손이 그 괘를 짚고 술대 쥔 오른손이 줄을 치며 소리가 난다. 2괘법, 4괘법, 7괘법과 개방현 네 줄, 소점과 뜰, 계이름과 율명과 구음, 낮은음자리표, 따라 하기 여섯 가지와 노래 다섯 곡, 전체 운지표가 있다. geomungo fingering trainer, Korean zither.">
 <meta name="description" content="정악 조율 거문고의 운지를 3D 두 손과 지판, 소리로 배우는 웹앱입니다.">
 <meta name="theme-color" content="#dbe6ff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -25,6 +25,8 @@
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-so" viewBox="0 0 32 32"><path d="M3 12h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".6"/><path d="M16 27V5m-6.5 6.5L16 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-tteul" viewBox="0 0 32 32"><path d="M3 20h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".6"/><path d="M16 5v22m-6.5-6.5L16 27l6.5-6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
@@ -43,6 +45,7 @@
     <div class="over" data-o="L"><b class="cap">왼손</b><span class="tag main" hidden></span><span class="tag" hidden></span></div>
     <div class="over" data-o="R"><b class="cap">오른손</b><span class="tag main" hidden></span></div>
     <div id="bar"><div id="views" role="group" aria-label="보는 방향"></div><button id="slow" aria-pressed="false">느리게</button></div>
+    <b id="beat" aria-hidden="true"></b>
     <p id="load" role="status" hidden><span></span><progress max="1" value="0"></progress></p>
   </div>
 </section>
@@ -57,9 +60,10 @@
     <div id="how" aria-live="polite"><p class="l"></p><p class="r"></p></div>
   </div>
   <div id="drill" aria-label="따라 하기">
-    <div class="top"><button id="course" aria-haspopup="dialog"><b></b><svg><use href="#i-down"/></svg></button><span id="count"></span><button id="quit" class="round" aria-label="따라 하기 그만두기"><svg><use href="#i-close"/></svg></button></div>
+    <div class="top"><button id="course" aria-haspopup="dialog"><b></b><svg><use href="#i-down"/></svg></button><button id="prev" class="round" aria-label="앞줄"><svg><use href="#i-prev"/></svg></button><span id="count"></span><button id="next" class="round" aria-label="다음 줄"><svg><use href="#i-next"/></svg></button><button id="quit" class="round" aria-label="따라 하기 그만두기"><svg><use href="#i-close"/></svg></button></div>
     <ol id="strip"></ol>
     <p id="say" role="status"></p>
+    <div id="steps" role="group" aria-label="노래를 익히는 네 걸음"></div>
     <div id="acts"></div>
   </div>
 </section>
@@ -104,6 +108,9 @@
   <p>문현은 흥, 괘상청·괘하청·무현은 청이라고 불러요.</p></section>
   <section><h3>소점과 뜰</h3>
   <p>소점은 술대를 몸 쪽에서 바깥으로 밀어 뜯어요. 거문고에서 가장 많이 쓰는 치기예요. 뜰은 반대로 바깥에서 몸 쪽으로 거슬러 뜯어요. 같은 음을 되풀이할 때나 여린박에서 자주 써요.</p></section>
+  <section><h3>노래</h3>
+  <p>따라 하기 창에서 노래를 고르면 듣기, 한 음씩, 어려운 곳, 따라 타기의 네 걸음으로 익혀요. 네 곡은 중을, 아리랑은 황을 도로 불러요. 모두 4괘법 한 자리에서 소점으로 쳐요.</p>
+  <p class="fine">따라 타기는 함께 타 보는 연습이에요. 맞게 탔는지는 앱이 듣지 않아요. 조와 손가락은 아직 강사 확인을 받지 않았어요. 가락은 저작권이 끝난 것만, 가사 없이 새로 적었어요.</p></section>
   <section><h3>손 보기</h3>
   <p>3D 손은 끌면 돌아가고, 두 손가락으로 벌리면 커져요. 휴대폰에서는 작은 창을 누르면 두 손의 자리가 바뀌어요.</p>
   <div class="seg" id="mode" role="group" aria-label="손을 보여 주는 방법"><button data-m="3d" aria-pressed="true">3D 손</button><button data-m="pic" aria-pressed="false">그림</button></div>

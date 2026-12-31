@@ -90,6 +90,24 @@ h1{line-height:23px}h1 small{display:block;font-size:14px;font-weight:600;line-h
 #acts{display:flex;gap:8px;margin-top:2px}
 #acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:44px;border-radius:14px;background:var(--pale);font-weight:700;color:var(--deep);white-space:nowrap}#acts button.main{background:var(--blue);color:#fff}#acts svg{width:22px;height:22px}
 
+/* 노래: 따라 하기 창을 함께 쓴다. 카드에 data-song이 있으면 노래다 */
+#prev,#next,#steps{display:none}#beat{position:absolute;z-index:5;inset:0;display:grid;place-content:center;font-size:104px;font-weight:900;line-height:1;color:var(--deep);text-shadow:0 0 14px #fff,0 0 4px #fff;pointer-events:none}#beat:empty{display:none}
+#card[data-song] .top{gap:5px}[data-song] :is(#prev,#next){display:grid;width:40px;height:40px;background:var(--pale);flex:none}[data-song] :is(#prev,#next):disabled{opacity:.35;cursor:default}[data-song] #prev{margin-left:auto}[data-song] #count{min-width:3.4em;margin:0;text-align:center}[data-song] #quit{flex:none}
+[data-song] #strip{display:grid;gap:3px;overflow:visible}[data-song] #strip li{max-width:none;border-radius:9px}
+#strip li.bar{margin-left:5px}#strip li.bar::before{content:"";position:absolute;left:-5px;top:4px;bottom:4px;width:2px;border-radius:1px;background:var(--soft)}
+#strip li.hard::after{content:"";position:absolute;left:50%;top:0;translate:-50% 0;border:5px solid transparent;border-top:6px solid var(--bad);border-bottom:0}
+#strip li[data-s=done]{opacity:.5}#strip .hi::after,#strip .lo::after{left:calc(100% + 1px);width:4px;height:4px}
+#strip .dots{position:absolute;right:5px;bottom:5px;display:flex;gap:3px}#strip .dots u{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.25}#strip .dots u.lit{opacity:1}
+#strip.spots li{align-content:stretch;justify-items:stretch;padding:0;background:none}#strip.spots button{width:100%;height:100%;border-radius:12px;background:var(--pale);font-weight:800;line-height:20px}#strip.spots small{display:block}#strip.spots button[aria-pressed=true]{background:var(--blue);color:#fff}#strip.spots button[aria-pressed=true] small{color:#dbe6ff}
+[data-song] #steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:2px;padding:3px;border-radius:14px;background:var(--pale)}#steps button{position:relative;height:38px;border-radius:11px;font-size:15px;font-weight:600;color:var(--soft);white-space:nowrap}#steps button::after{content:"";position:absolute;inset:-3px 0}#steps button[aria-pressed=true]{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 1px 5px #1b409b33}
+[data-song] #acts{margin-top:7px}#acts button[aria-pressed=true]{background:var(--deep);color:#fff}
+.c.next{outline:3px dashed #c46a00;outline-offset:-3px}
+#app:has(#card[data-song]) :is(#tabs,#open,#slow){display:none}#app:has(#card[data-song]) #play{grid-template-columns:minmax(0,1fr);margin-top:0}
+/* 좁은 카드(작은 휴대폰, 컴퓨터의 오른쪽 카드): 가장 긴 이름 '환희의 송가'가 잘리지 않게 줄인다 */
+@media(max-width:374px),(min-width:1000px) and (min-aspect-ratio:1001/1000) and (min-height:541px){#card[data-song] .top{gap:3px}[data-song] #course{padding:0 4px 0 10px;font-size:15px}[data-song] :is(#prev,#next,#quit){position:relative;width:34px;height:36px}[data-song] :is(#prev,#next)::after{content:"";position:absolute;inset:-4px -1px}[data-song] #count{min-width:3em;font-size:14px}}
+@media(min-width:1000px) and (min-aspect-ratio:1001/1000) and (min-height:541px){#card[data-song]{padding-inline:16px 24px}[data-song] #drill{padding-inline:14px}[data-song] #course{font-size:16px}}
+#list h3{grid-column:1/-1;margin:2px 0 -2px}#list h3+button~h3{margin-top:8px}
+
 /* 음 고르기 */
 #dock{position:relative;z-index:6;padding:9px calc(8px + env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));background:#fff}
 #tabs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#tabs .names{display:none}
@@ -166,6 +184,7 @@ details summary{min-height:44px;padding-top:10px;font-weight:700;color:var(--blu
   #card{padding-top:7px}#name{font-size:48px}#name.long{font-size:38px}#staff{height:42px}#hits button{height:56px}#how{min-height:48px;margin-top:4px}
   #dock{padding-top:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}#poses button,#follow{height:44px}#play{gap:6px;margin-top:6px}#open button{height:40px}
   #strip{margin-top:3px}#strip li{height:42px}#say{min-height:42px;margin-top:1px}#acts button{height:42px}
+  #steps button{height:36px}[data-song] #acts{margin-top:5px}#beat{font-size:84px}
 }
 
 @media(max-width:599px) and (min-height:541px) and (max-height:620px){
@@ -250,6 +269,7 @@ details summary{min-height:44px;padding-top:10px;font-weight:700;color:var(--blu
   [data-view=face] .small{top:58px}#scene .pane{--foot:0}#bar{top:6px;bottom:auto;left:calc(8px + env(safe-area-inset-left))}#load{bottom:10px}
   #app:has([data-mode=drill]) header{display:none}#card[data-mode=drill]{grid-area:1/2/3/3}
   #strip{margin-top:3px;margin-inline:0;padding-inline:0}#strip li{height:38px;font-size:16px;line-height:17px}#strip small{line-height:14px}#say{min-height:38px;margin:1px 0;font-size:15px;line-height:18px}#acts{margin:0}#acts button{height:38px;font-size:15px}
+  #steps button{height:32px;font-size:14px}[data-song] #steps{margin-top:0;padding:2px}[data-song] #acts{margin-top:4px}[data-song] :is(#prev,#next){width:36px;height:36px}#beat{font-size:84px}
   #course,#quit{position:relative;height:36px}#quit{width:36px}#course::after,#quit::after{content:"";position:absolute;inset:-3px 0}
 }
 @media(min-width:560px) and (max-height:379px){:root{--row:41px;--num:17px}.c{margin:2px 2.5px}.c b{font-size:19px}header{padding-top:1px}#strip li{height:36px}#strip{padding-block:2px}#acts button{height:36px}#dock{padding-top:3px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}#open button{height:34px}#play{gap:4px;margin-top:4px}}

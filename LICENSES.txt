@@ -11,6 +11,10 @@
    - 두세전, 성굉모, 「거문고의 음향특성에 관하여」, 한국음향학회 학술발표회 논문집, 1987
    - 윤종욱, 「거문고의 구조적 특징과 개방현이 주는 음향적 특성의 분석」, 2018
 
+   노래의 가락은 저작권이 끝난 것만 골라 가사 없이 계이름과 박으로 새로 적었다.
+   - 비행기: 미국 동요 Mary Had a Little Lamb / 나비야: 독일 민요 Hänschen klein / 작은별: 프랑스 민요 Ah! vous dirai-je, maman
+   - 환희의 송가: 베토벤 교향곡 9번(1824) / 아리랑: 우리 민요
+
 아래는 다른 사람이 만든 것을 고쳐 쓴 부분이다.
 ------------------------------------------------------------
 1) Momentum Human Rig (MHR), Meta Platforms, Inc. - Apache License 2.0 - https://github.com/facebookresearch/MHR

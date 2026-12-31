@@ -3,6 +3,7 @@ import { NOTES, IN, OPEN, POS, STRING, OCT, nameOf, placeOf, leftHow, rightHow }
 import { Stage, VIEWS } from "./stage.js";
 import { Voice } from "./voice.js";
 import { Drill } from "./drill.js";
+import { Song } from "./song.js";
 
 const $ = (id) => document.getElementById(id), all = (q) => document.querySelectorAll(q), press = (el, on) => el.setAttribute("aria-pressed", String(on)), icon = (id) => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, KEY = "geomungo";
@@ -13,7 +14,7 @@ const st = { note: IN[4][0], pos: 4, kind: "so", hide: false, how: HOW[old.how] 
 const voice = new Voice(); voice.muted = old.muted === true;
 const stage = new Stage($("scene"), { calm });
 /** 음의 이름. how를 주지 않으면 고른 이름 방식 */
-const name = (n, how = st.how) => nameOf(n, how, st.doh), say = (n, how) => { const q = name(n, how); return OCT[q.oct] + q.text.replace("♭", " 플랫").replace("♯", " 샤프"); };
+const name = (n, how = st.how) => nameOf(n, how, st.tune || st.doh), say = (n, how) => { const q = name(n, how); return OCT[q.oct] + q.text.replace("♭", " 플랫").replace("♯", " 샤프"); };
 const mark = (n, how) => { const q = name(n, how); return `<b class="${q.oct > 0 ? "hi" : q.oct < 0 ? "lo" : ""}">${q.text}</b>`; };
 
 /* 지판: 괘 11개(2~12괘) × 대현과 유현 */
@@ -61,13 +62,15 @@ function strike(n, { kind = st.kind, lead, side = "l", quiet = false, left } = {
   if (!quiet) { const c = voice.wake(); if (c) voice.hit(n, kind, c.currentTime + Math.max(0.004, lead - (slow ? 0 : 0.05))); }
   stage.play(n, kind, { lead, quiet, left }); clearTimeout(hum.t); hum.t = setTimeout(() => hum(n.s), lead * 1000);
 }
+/** 노래: 음이 나는 순간에 지판과 글을 그 음으로 바꾼다. 손과 소리는 song.js가 때를 맞춰 따로 움직인다 */
+function light(n) { st.pos = n.pos; st.note = n; st.kind = "so"; draw(); hum(n.s); }
 function hum(s) { const el = document.querySelector(`.st.${s}`); if (!el || calm) return; el.classList.remove("hum"); void el.offsetWidth; el.classList.add("hum"); }
 
 /* 누르기: 손가락을 밀면 옆 칸으로 넘어간다. 아이폰은 손을 뗄 때 비로소 소리를 허락한다 */
 const fingers = new Map(), keyOf = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest(".c,#open button"), noteOf = (b) => (b.classList.contains("c") ? noteAt(b.dataset.s, Number(b.dataset.f)) : OPEN.find((n) => n.s === b.dataset.s));
-const tap = (b) => { const n = noteOf(b); if (drill.on) drill.answer(n, b); else { drill.pause(); strike(n); } };
+const part = () => (song.shown ? song : drill), put = (n, b) => { const p = part(); if (p.on) p.answer(n, b); else { p.pause(); strike(n); } }, tap = (b) => put(noteOf(b), b); // part: 지금 열려 있는 연습
 $("play").addEventListener("pointerdown", (e) => { const b = e.target.closest(".c,#open button"); if (!b || e.button > 0) return; fingers.set(e.pointerId, { b, live: voice.live }); b.hasPointerCapture?.(e.pointerId) && b.releasePointerCapture(e.pointerId); tap(b); });
-$("play").addEventListener("pointermove", (e) => { const f = fingers.get(e.pointerId); if (!f || drill.on) return; const b = keyOf(e); if (b && b !== f.b) { f.b = b; tap(b); } });
+$("play").addEventListener("pointermove", (e) => { const f = fingers.get(e.pointerId); if (!f || part().on) return; const b = keyOf(e); if (b && b !== f.b) { f.b = b; tap(b); } });
 const lift = (e) => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); if (!f.live && !voice.live && !voice.muted && e.type === "pointerup") { voice.wake(); voice.hit(st.note, st.kind); } }; addEventListener("pointerup", lift); addEventListener("pointercancel", lift); $("play").addEventListener("contextmenu", (e) => e.preventDefault());
 
 document.addEventListener("click", (e) => {
@@ -76,11 +79,11 @@ document.addEventListener("click", (e) => {
   else if (d.v) stage.look(d.v);
   else if (d.p) move(Number(d.p));
   else if (d.k) { if (!drill.on) strike(st.note, { kind: d.k, side: "r" }); }
-  else if (d.h) { st.how = d.h; store.set({ how: d.h }); draw(); drill.names(); }
+  else if (d.h) { st.how = d.h; store.set({ how: d.h }); draw(); drill.names(); song.names(); }
   else if (d.m) { store.set({ mode: d.m }); if (d.m === "3d") open3D(true); else { stage.close(); mode("pic"); } }
   else if (b.id === "slow") { const on = stage.slow === 1; stage.slow = on ? 3 : 1; press(b, on); if (on && !drill.on) strike(st.note); }
   else if (b.id === "sound") { voice.muted = !voice.muted; if (voice.muted) voice.hush(); store.set({ muted: voice.muted }); mute(); }
-  else if (b.id === "help") $("guide").showModal(); else if (b.id === "chart") openChart();
+  else if (b.id === "help") { song.pause(); $("guide").showModal(); } else if (b.id === "chart") { song.pause(); openChart(); }
   else if (b.classList.contains("shut")) b.closest("dialog").close();
 });
 for (const d of all("dialog")) d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
@@ -95,25 +98,26 @@ $("lic").addEventListener("toggle", async (e) => { const el = e.currentTarget, b
 /* 단축키: 숫자는 자리(code)로 읽는다. Shift나 맥의 Option과 함께 누르면 다른 글자가 들어오기 때문이다 */
 addEventListener("keydown", (e) => {
   if (document.querySelector("dialog[open]") || e.isComposing || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === "Alt") { e.preventDefault(); return; }
-  const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code), go = (n) => { if (drill.on) drill.answer(n, cellOf(n)); else { drill.pause(); strike(n); } };
+  const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code), go = (n) => put(n, cellOf(n));
   if (m) { e.preventDefault(); if (e.repeat) return; const i = (Number(m[1]) + 9) % 10, n = e.altKey ? OPEN[i] : IN[e.ctrlKey ? 2 : e.shiftKey ? 7 : st.pos][i]; if (n) go(n); return; }
   if (e.ctrlKey || e.altKey || e.shiftKey) return;
   if (e.key === "Escape" && drill.shown) { drill.quit(); return; }
   if (e.target.closest?.("button,a,summary") && (e.key === "Enter" || e.code === "Space")) return;
+  if (song.shown) { if (song.key(e)) e.preventDefault(); return; }
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat && !drill.on) strike(st.note, { side: "r" }); }
   else if (e.code === "KeyV") { if (!e.repeat && !drill.on) strike(st.note, { kind: "tteul", side: "r" }); }
   else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); if (drill.on) return; const P = [2, 4, 7], i = P.indexOf(st.pos) + (e.key === "ArrowUp" ? 1 : -1); if (P[i]) move(P[i]); }
   else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); if (drill.on) return; const L = IN[st.pos], i = L.indexOf(st.note), n = i < 0 ? L[0] : L[i + (e.key === "ArrowRight" ? 1 : -1)]; if (n) strike(n); }
 });
 addEventListener("keyup", (e) => { if (e.key === "Alt") e.preventDefault(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { drill.pause(); voice.hush(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { part().pause(); voice.hush(); } });
 
 /* 따라 하기 */
 const cellOf = (n) => (n.pos ? cells.find((c) => c.dataset.s === n.s && Number(c.dataset.f) === n.fret) : opens.find((b) => b.dataset.s === n.s));
-const drill = new Drill({ $, st, name, mark, say, strike, draw, voice, stage, cellOf, icon, store });
+const tools = { $, st, name, mark, say, strike, light, draw, voice, stage, cellOf, icon, store }, song = tools.song = new Song(tools), drill = new Drill(tools);
 
 /* 전체 운지표: 처음 열 때 불러온다 */
-let chart = null; async function openChart() { $("table").showModal(); chart ??= (await import("./chart.js")).draw($("chartbox"), $("picked"), { voice, show(n) { $("table").close(); drill.quit(); strike(n); } }); }
+let chart = null; async function openChart() { $("table").showModal(); chart ??= (await import("./chart.js")).draw($("chartbox"), $("picked"), { voice, show(n) { $("table").close(); part().quit(); strike(n); } }); }
 
 /* 무대 */
 stage.onView = (v) => all("#views button").forEach((b) => press(b, b.dataset.v === v));
