@@ -62,7 +62,7 @@ export function loud(y, rate) {
 const idOf = (n, kind) => n.id.replace(/^p\d/, "") + kind; // 같은 자리의 음은 괘법이 달라도 소리가 같다
 
 export class Voice {
-  muted = false; #c = null; #out = null; #wave = new Map(); #bank = new Map(); #on = new Map();
+  muted = false; #c = null; #out = null; #wave = new Map(); #bank = new Map(); #on = new Map(); #all = new Set(); // #on: 줄마다 지금 울리는 소리, #all: 아직 끝나지 않은 소리 모두(미리 맡긴 것까지)
   get live() { return this.#c?.state === "running"; }
   /** 소리판을 연다. 누른 때에만 불러야 한다 */
   wake() {
@@ -80,14 +80,25 @@ export class Voice {
     try { const w = new Worker(new URL("./voice-worker.js", import.meta.url), { type: "module" }); let left = todo.size; w.onmessage = ({ data }) => { if (!done(data.id)) this.#wave.set(data.id, data.y); if (!--left) w.terminate(); }; w.onerror = (e) => { e.preventDefault?.(); w.terminate(); idle(here); }; w.postMessage([...todo.values()]); } catch { idle(here); }
   }
   #sound(n, kind) { const id = idOf(n, kind); let b = this.#bank.get(id); if (!b) { const y = this.#wave.get(id) || render(n, kind); b = this.#c.createBuffer(1, y.length, RATE); b.getChannelData(0).set(y); this.#bank.set(id, b); this.#wave.delete(id); } return b; }
-  /** 한 번 친다. at: 소리판의 시각(초). 없으면 바로 */
-  hit(n, kind = "so", at = 0) {
-    if (this.muted) return; const c = this.wake(); if (!c) return; const t = Math.max(at, c.currentTime + 0.004), s = c.createBufferSource(), g = c.createGain(); s.buffer = this.#sound(n, kind); s.connect(g).connect(this.#out);
+  /** 소리판의 지금 시각(초) */
+  get time() { return this.#c?.currentTime ?? 0; }
+  /** 맡긴 소리가 귀에 닿기까지 늦는 때(초). 기기가 알려 주지 않으면 앱이 쓰던 0.05초 */
+  get late() { return Math.min(0.25, this.#c?.outputLatency || 0.05); }
+  /** 노래에 쓸 음을 소리판에 올려 둔다. 재생하는 동안 계산하느라 멈칫하지 않게 한다 */
+  ready(list) { if (this.#c) for (const n of list) this.#sound(n, "so"); }
+  /** 예비 박의 딱 소리. at: 소리판의 시각(초), first: 첫 박이면 조금 높게 */
+  click(at, first) {
+    if (this.muted || !this.#c) return; const c = this.#c, s = c.createOscillator(), g = c.createGain(), t = Math.max(at, c.currentTime + 0.004), v = { s, g };
+    s.type = "triangle"; s.frequency.value = first ? 1800 : 1300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.07); s.connect(g).connect(this.#out); s.start(t); s.stop(t + 0.08); this.#all.add(v); s.onended = () => { g.disconnect(); this.#all.delete(v); };
+  }
+  /** 한 번 친다. at: 소리판의 시각(초). 없으면 바로. level: 크기(1이 보통) */
+  hit(n, kind = "so", at = 0, level = 1) {
+    if (this.muted) return; const c = this.wake(); if (!c) return; const t = Math.max(at, c.currentTime + 0.004), s = c.createBufferSource(), g = c.createGain(); s.buffer = this.#sound(n, kind); g.gain.value = level; s.connect(g).connect(this.#out);
     for (const [k, v] of this.#on) { const same = k === n.s; if (same || (n.pos && (k === "yu" || k === "dae"))) { const w = Math.max(c.currentTime, t - (same ? 0.012 : 0.05)); v.g.gain.setTargetAtTime(0, w, same ? 0.008 : 0.07); v.s.stop(w + 0.5); this.#on.delete(k); } } // 같은 줄은 다시 닿는 순간 멎고, 짚었던 줄은 손을 떼면 멎는다
-    s.start(t); this.#on.set(n.s, { s, g }); s.onended = () => { g.disconnect(); if (this.#on.get(n.s)?.s === s) this.#on.delete(n.s); };
+    const v = { s, g }; s.start(t); this.#on.set(n.s, v); this.#all.add(v); s.onended = () => { g.disconnect(); this.#all.delete(v); if (this.#on.get(n.s) === v) this.#on.delete(n.s); };
   }
   /** 모두 멈춘다 */
-  hush() { if (!this.#c) return; for (const v of this.#on.values()) { v.g.gain.cancelScheduledValues(0); v.g.gain.setTargetAtTime(0, this.#c.currentTime, 0.03); v.s.stop(this.#c.currentTime + 0.25); } this.#on.clear(); }
+  hush() { if (!this.#c) return; const t = this.#c.currentTime; for (const v of this.#all) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.03); v.s.stop(t + 0.25); } this.#on.clear(); this.#all.clear(); }
 }
 /** 작은 방의 울림 */
 function hall(c) {

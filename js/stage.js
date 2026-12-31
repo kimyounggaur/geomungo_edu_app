@@ -37,12 +37,12 @@ export class Stage {
     this.big("L"); new ResizeObserver(() => this.redraw()).observe(box); this.#drag();
   }
 
-  /** 음을 바꾸고 친다. lead: 소리가 날 때까지 남은 때(초). quiet: 치지 않고 자세만 바꾼다. left: 개방현을 칠 때 왼손이 미리 갈 자리 */
-  play(n, kind = "so", { lead = 0.07, quiet = false, jump = false, left } = {}) {
+  /** 음을 바꾸고 친다. lead: 소리가 날 때까지 남은 때(초). quiet: 치지 않고 자세만 바꾼다. left: 개방현을 칠 때 왼손이 미리 갈 자리. hand: 왼손이 옮기는 데 쓸 수 있는 때(초, 노래의 짧은 음) */
+  play(n, kind = "so", { lead = 0.07, quiet = false, jump = false, left, hand } = {}) {
     const t = performance.now() / 1000, g = this.go, was = this.left, L = n.pos ? n.id : left || this.left || "p4_yu04_Eb3"; // 개방현을 칠 때 왼손은 짚던 자리에 둔다
     this.three?.keep(); const far = was && this.three ? this.three.gap("L", was, L) : 0.03, slow = this.slow;
     const moving = g.to && t - g.t0 < g.dl; if (!moving || g.to !== L) { g.from = moving ? this.#nearest(t) : was || L; g.to = L; g.t0 = t; }
-    g.dl = this.calm || jump || g.from === g.to ? 0.001 : Math.max(0.12, Math.min(lead > 0.3 ? lead - 0.06 * slow : 9, clamp(0.22 + 1.1 * far, 0.22, 0.6) * slow));
+    g.dl = this.calm || jump || g.from === g.to ? 0.001 : Math.max(0.12, Math.min(hand ?? (lead > 0.3 ? lead - 0.06 * slow : 9), clamp(0.22 + 1.1 * far, 0.22, 0.6) * slow));
     g.r0 = this.string || n.s; g.r1 = n.s; g.dr = this.calm || jump ? 0.001 : clamp(lead * 0.7, 0.06, 0.4 * slow); g.at = quiet || jump ? -9 : t + lead; g.lead = lead; g.kind = kind; g.slow = slow; g.lift = 0.006 + 0.15 * far; g.t1 = t;
     this.left = L; this.string = n.s; this.note = n; this.kind = kind; const c = this.#camNow(t); this.camFrom = { ...c, t0: t, d: this.calm || jump ? 0.001 : Math.max(0.3, g.dl) }; this.cam.L = [...MOVE[Number(L[1])], reach(L)]; this.cam.R = (this.three ? FOLLOW : DZ)[n.s];
     if (!this.three) this.#pictures(); this.box.dataset.moving = "1"; this.redraw();
@@ -63,6 +63,8 @@ export class Stage {
     three.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (this.three === three) this.close(); });
     requestAnimationFrame(() => { this.box.dataset.on = "3d"; setTimeout(() => { if (this.three) for (const p of Object.values(this.pane)) { p.pic?.remove(); p.pic = null; p.key = ""; } }, 450); }); return three;
   }
+  /** 3D 대신 그림을 쓰는 중이면, 이 음들의 그림을 미리 받아 둔다 */
+  fetch(list) { if (this.three) return; const v = VIEW[this.view]; this.got = [...new Set(list.flatMap((n) => [v.L.pic + n.id.replace(/_[A-G]b?\d$/, ""), v.R.pic + n.s]))].map((k) => { const im = new Image(); im.src = `img/${k}.webp`; return im; }); }
   /** 3D를 닫고 그림으로 돌아간다 */
   close() { if (!this.three) return; const t = this.three; this.three = null; this.box.dataset.on = "pic"; t.dispose(); this.look(this.view); }
   speed() { return this.three.speed(this.#panes(performance.now() / 1000)); }
